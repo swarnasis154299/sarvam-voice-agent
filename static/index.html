@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AVA — Agent Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #07070f;
+    --surface: rgba(255,255,255,0.04);
+    --surface-hover: rgba(255,255,255,0.07);
+    --border: rgba(255,255,255,0.08);
+    --primary: #8b5cf6;
+    --primary-glow: rgba(139,92,246,0.35);
+    --accent: #a78bfa;
+    --text: #f1f5f9;
+    --muted: #64748b;
+    --success: #10b981;
+    --error: #ef4444;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(139,92,246,0.15), transparent);
+  }
+
+  /* NAV */
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.25rem 2rem;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(7,7,15,0.8);
+  }
+  .logo { display: flex; align-items: center; gap: 0.6rem; font-size: 1.2rem; font-weight: 700; }
+  .logo-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 12px var(--primary); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.6;transform:scale(1.2)} }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.55rem 1.2rem; border-radius: 8px; font-size: 0.875rem;
+    font-weight: 500; cursor: pointer; border: none; transition: all 0.2s;
+    font-family: inherit; text-decoration: none;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: #7c3aed; box-shadow: 0 0 20px var(--primary-glow); transform: translateY(-1px); }
+  .btn-ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--surface-hover); }
+
+  /* LAYOUT */
+  main { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem; }
+
+  h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.3rem;
+    background: linear-gradient(135deg, #fff 40%, var(--accent)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 2.5rem; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.75rem; margin-bottom: 1.25rem;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: rgba(139,92,246,0.3); }
+  .card-title { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 1rem; }
+
+  /* FORM */
+  label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.4rem; font-weight: 500; }
+  textarea, select, input {
+    width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); font-family: inherit; font-size: 0.9rem;
+    padding: 0.75rem 1rem; transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+    appearance: none; -webkit-appearance: none;
+  }
+  textarea { resize: vertical; min-height: 160px; line-height: 1.6; }
+  textarea:focus, select:focus, input:focus {
+    border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow);
+  }
+  select { cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; padding-right: 2.5rem; }
+  select option { background: #1e1e2e; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .field { margin-bottom: 1rem; }
+  .field:last-child { margin-bottom: 0; }
+
+  /* SAVE BAR */
+  .save-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);
+  }
+  .save-hint { font-size: 0.8rem; color: var(--muted); }
+
+  .btn-save {
+    background: linear-gradient(135deg, var(--primary), #6d28d9);
+    color: #fff; padding: 0.65rem 1.75rem; border-radius: 8px;
+    border: none; font-family: inherit; font-size: 0.9rem; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden;
+  }
+  .btn-save:hover { transform: translateY(-2px); box-shadow: 0 8px 24px var(--primary-glow); }
+  .btn-save:active { transform: translateY(0); }
+  .btn-save.saving { pointer-events: none; opacity: 0.7; }
+
+  /* TOAST */
+  #toast {
+    position: fixed; bottom: 2rem; right: 2rem; z-index: 100;
+    padding: 0.85rem 1.5rem; border-radius: 10px; font-size: 0.875rem; font-weight: 500;
+    transform: translateY(100px); opacity: 0; transition: all 0.35s cubic-bezier(0.34,1.56,0.64,1);
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.4); color: #10b981; }
+  #toast.error { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #ef4444; }
+
+  /* TALK CTA */
+  .talk-cta {
+    margin-top: 1.5rem; padding: 1.5rem;
+    background: linear-gradient(135deg, rgba(139,92,246,0.1), rgba(109,40,217,0.05));
+    border: 1px solid rgba(139,92,246,0.25); border-radius: 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .talk-cta-text h3 { font-size: 1rem; font-weight: 600; margin-bottom: 0.2rem; }
+  .talk-cta-text p { font-size: 0.8rem; color: var(--muted); }
+
+  .btn-talk {
+    background: linear-gradient(135deg, var(--primary), #6366f1);
+    color: #fff; padding: 0.75rem 1.5rem; border-radius: 10px;
+    border: none; font-family: inherit; font-size: 0.9rem; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; white-space: nowrap; text-decoration: none;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  .btn-talk:hover { transform: translateY(-2px); box-shadow: 0 8px 24px var(--primary-glow); }
+
+  /* STATUS BADGE */
+  .badge { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; padding: 0.2rem 0.7rem; border-radius: 20px; font-weight: 500; }
+  .badge-purple { background: rgba(139,92,246,0.15); color: var(--accent); border: 1px solid rgba(139,92,246,0.3); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    AVA Agent
+  </div>
+  <div style="display:flex;gap:0.75rem;align-items:center">
+    <span class="badge badge-purple">⚡ sarvam-m</span>
+    <a href="/talk" class="btn btn-primary">🎙️ Talk to AVA</a>
+  </div>
+</nav>
+
+<main>
+  <h1>Agent Configuration</h1>
+  <p class="subtitle">Customize AVA's personality, voice and language. Changes apply to the next conversation.</p>
+
+  <!-- PROMPT CARD -->
+  <div class="card">
+    <div class="card-title">🧠 System Prompt</div>
+    <div class="field">
+      <label for="instructions">Agent Instructions</label>
+      <textarea id="instructions" placeholder="Describe your agent's personality, role, and how it should respond..."></textarea>
+    </div>
+    <div class="field">
+      <label for="greeting">Opening Greeting</label>
+      <input type="text" id="greeting" placeholder="What AVA says when a user connects...">
+    </div>
+  </div>
+
+  <!-- VOICE CARD -->
+  <div class="card">
+    <div class="card-title">🔊 Voice & Language</div>
+    <div class="grid-2">
+      <div class="field" style="grid-column:1/-1">
+        <div style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.2);border-radius:8px;padding:0.6rem 1rem;font-size:0.8rem;color:#a78bfa;display:flex;align-items:center;gap:0.5rem">
+          🌐 <strong>Multilingual mode</strong> is enabled when "Listen" is set to <em>Multilingual (Auto-detect)</em> — AVA will understand Hindi, Tamil, Telugu, Kannada, English and more automatically.
+        </div>
+      </div>
+      <div class="field">
+        <label for="speaker">Speaker Voice</label>
+        <select id="speaker">
+          <optgroup label="Male Voices">
+            <option value="aditya">Aditya</option>
+            <option value="shubh">Shubh</option>
+            <option value="rahul">Rahul</option>
+            <option value="rohan">Rohan</option>
+            <option value="amit">Amit</option>
+            <option value="dev">Dev</option>
+            <option value="ratan">Ratan</option>
+            <option value="varun">Varun</option>
+            <option value="manan">Manan</option>
+            <option value="sumit">Sumit</option>
+            <option value="kabir">Kabir</option>
+            <option value="aayan">Aayan</option>
+            <option value="ashutosh">Ashutosh</option>
+            <option value="advait">Advait</option>
+          </optgroup>
+          <optgroup label="Female Voices">
+            <option value="ritu">Ritu</option>
+            <option value="priya">Priya</option>
+            <option value="neha">Neha</option>
+            <option value="pooja">Pooja</option>
+            <option value="simran">Simran</option>
+            <option value="kavya">Kavya</option>
+            <option value="ishita">Ishita</option>
+            <option value="shreya">Shreya</option>
+            <option value="roopa">Roopa</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="field">
+        <label for="tts_language">Response Language</label>
+        <select id="tts_language">
+          <option value="en-IN">🌐 English — India (Default)</option>
+          <option value="hi-IN">Hindi</option>
+          <option value="ta-IN">Tamil</option>
+          <option value="te-IN">Telugu</option>
+          <option value="bn-IN">Bengali</option>
+          <option value="gu-IN">Gujarati</option>
+          <option value="kn-IN">Kannada</option>
+          <option value="ml-IN">Malayalam</option>
+          <option value="mr-IN">Marathi</option>
+          <option value="pa-IN">Punjabi</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="language">Listen / Understand</label>
+        <select id="language">
+          <option value="unknown">🌐 Multilingual — Auto-detect (recommended)</option>
+          <option value="en-IN">English only</option>
+          <option value="hi-IN">Hindi only</option>
+          <option value="ta-IN">Tamil only</option>
+          <option value="te-IN">Telugu only</option>
+          <option value="bn-IN">Bengali only</option>
+          <option value="gu-IN">Gujarati only</option>
+          <option value="kn-IN">Kannada only</option>
+          <option value="ml-IN">Malayalam only</option>
+          <option value="mr-IN">Marathi only</option>
+          <option value="pa-IN">Punjabi only</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="model">LLM Model</label>
+        <select id="model">
+          <option value="sarvam-m">Sarvam-M (30B) — Default</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="save-bar">
+      <span class="save-hint">Changes apply to the next conversation</span>
+      <button class="btn-save" id="saveBtn" onclick="saveConfig()">Save Configuration</button>
+    </div>
+  </div>
+
+  <!-- TALK CTA -->
+  <div class="talk-cta">
+    <div class="talk-cta-text">
+      <h3>Ready to test your agent?</h3>
+      <p>Make sure <code>python agent.py dev</code> is running in a terminal</p>
+    </div>
+    <a href="/talk" class="btn-talk">🎙️ Start Talking</a>
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+  const fields = ['instructions','greeting','speaker','tts_language','language','model'];
+
+  async function loadConfig() {
+    const res = await fetch('/api/config');
+    const cfg = await res.json();
+    fields.forEach(f => {
+      const el = document.getElementById(f);
+      if (el) el.value = cfg[f] || '';
+    });
+  }
+
+  async function saveConfig() {
+    const btn = document.getElementById('saveBtn');
+    btn.textContent = 'Saving…'; btn.classList.add('saving');
+    const cfg = {};
+    fields.forEach(f => { const el = document.getElementById(f); if (el) cfg[f] = el.value; });
+    try {
+      const res = await fetch('/api/config', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(cfg) });
+      if (res.ok) showToast('✅ Configuration saved!', 'success');
+      else showToast('❌ Failed to save', 'error');
+    } catch(e) { showToast('❌ Server error', 'error'); }
+    btn.textContent = 'Save Configuration'; btn.classList.remove('saving');
+  }
+
+  function showToast(msg, type) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = `show ${type}`;
+    setTimeout(() => t.className = type, 2800);
+  }
+
+  loadConfig();
+</script>
+</body>
+</html>

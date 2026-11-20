@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Talk to AVA — Sarvam AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #07070f;
+    --surface: rgba(255,255,255,0.04);
+    --border: rgba(255,255,255,0.08);
+    --primary: #8b5cf6;
+    --primary-glow: rgba(139,92,246,0.4);
+    --accent: #a78bfa;
+    --text: #f1f5f9;
+    --muted: #64748b;
+    --success: #10b981;
+    --error: #ef4444;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; display: flex; flex-direction: column;
+    background-image:
+      radial-gradient(ellipse 60% 40% at 50% 0%, rgba(139,92,246,0.12), transparent),
+      radial-gradient(ellipse 40% 30% at 80% 80%, rgba(99,102,241,0.08), transparent);
+  }
+
+  /* NAV */
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 2rem; border-bottom: 1px solid var(--border);
+    background: rgba(7,7,15,0.8); backdrop-filter: blur(12px);
+  }
+  .back-btn {
+    display: flex; align-items: center; gap: 0.4rem;
+    color: var(--muted); text-decoration: none; font-size: 0.85rem;
+    transition: color 0.2s;
+  }
+  .back-btn:hover { color: var(--text); }
+  .nav-title { font-weight: 600; font-size: 0.95rem; }
+  .status-pill {
+    display: flex; align-items: center; gap: 0.4rem;
+    font-size: 0.75rem; padding: 0.25rem 0.75rem; border-radius: 20px;
+    font-weight: 500; transition: all 0.3s;
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .pill-idle { background: rgba(100,116,139,0.15); color: var(--muted); border: 1px solid var(--border); }
+  .pill-idle .status-dot { background: var(--muted); }
+  .pill-connecting { background: rgba(251,191,36,0.1); color: #fbbf24; border: 1px solid rgba(251,191,36,0.3); }
+  .pill-connecting .status-dot { background: #fbbf24; animation: blink 1s infinite; }
+  .pill-connected { background: rgba(16,185,129,0.1); color: var(--success); border: 1px solid rgba(16,185,129,0.3); }
+  .pill-connected .status-dot { background: var(--success); }
+  .pill-error { background: rgba(239,68,68,0.1); color: var(--error); border: 1px solid rgba(239,68,68,0.3); }
+  .pill-error .status-dot { background: var(--error); }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* MAIN LAYOUT */
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem 1.5rem; gap: 2rem; }
+
+  /* AVA AVATAR */
+  .avatar-wrap { position: relative; display: flex; align-items: center; justify-content: center; width: 160px; height: 160px; }
+  .ring { position: absolute; border-radius: 50%; border: 1.5px solid rgba(139,92,246,0.25); animation: ring-expand 2.5s ease-out infinite; }
+  .ring:nth-child(1) { width: 160px; height: 160px; animation-delay: 0s; }
+  .ring:nth-child(2) { width: 200px; height: 200px; animation-delay: 0.6s; }
+  .ring:nth-child(3) { width: 240px; height: 240px; animation-delay: 1.2s; }
+  @keyframes ring-expand { 0%{opacity:0.6;transform:scale(0.9)} 100%{opacity:0;transform:scale(1.15)} }
+  .avatar {
+    width: 120px; height: 120px; border-radius: 50%; z-index: 1;
+    background: linear-gradient(135deg, #4c1d95, #1e1b4b, #0f172a);
+    border: 2px solid rgba(139,92,246,0.5);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.5rem; position: relative; overflow: hidden;
+    box-shadow: 0 0 40px rgba(139,92,246,0.2), inset 0 0 30px rgba(139,92,246,0.1);
+    transition: all 0.3s;
+  }
+  .avatar::after {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.08), transparent 60%);
+  }
+
+  /* Speaking state */
+  .avatar-wrap.speaking .ring { border-color: rgba(139,92,246,0.5); animation-duration: 1.2s; }
+  .avatar-wrap.speaking .avatar { box-shadow: 0 0 60px rgba(139,92,246,0.45), inset 0 0 30px rgba(139,92,246,0.15); border-color: var(--primary); }
+
+  /* Listening state */
+  .avatar-wrap.listening .avatar { box-shadow: 0 0 40px rgba(16,185,129,0.3), inset 0 0 20px rgba(16,185,129,0.1); border-color: var(--success); }
+
+  /* AUDIO BARS (speaking visualizer) */
+  .audio-bars {
+    display: flex; align-items: center; gap: 3px; height: 24px; margin-top: 0.75rem; opacity: 0; transition: opacity 0.3s;
+  }
+  .audio-bars.active { opacity: 1; }
+  .bar { width: 4px; border-radius: 2px; background: var(--primary); animation: bar-bounce 0.8s ease-in-out infinite; }
+  .bar:nth-child(1){height:8px; animation-delay:0s}
+  .bar:nth-child(2){height:16px;animation-delay:0.1s}
+  .bar:nth-child(3){height:24px;animation-delay:0.2s}
+  .bar:nth-child(4){height:16px;animation-delay:0.3s}
+  .bar:nth-child(5){height:8px; animation-delay:0.4s}
+  @keyframes bar-bounce { 0%,100%{transform:scaleY(0.5);opacity:0.6} 50%{transform:scaleY(1);opacity:1} }
+
+  /* STATE TEXT */
+  .state-text { text-align: center; }
+  .state-text h2 { font-size: 1.3rem; font-weight: 600; margin-bottom: 0.25rem; }
+  .state-text p { font-size: 0.85rem; color: var(--muted); }
+
+  /* MIC BUTTON */
+  .mic-btn {
+    width: 72px; height: 72px; border-radius: 50%; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: 1.75rem;
+    transition: all 0.25s; position: relative; overflow: hidden;
+    background: linear-gradient(135deg, var(--primary), #6d28d9);
+    box-shadow: 0 8px 32px var(--primary-glow);
+  }
+  .mic-btn:hover { transform: scale(1.08); box-shadow: 0 12px 40px var(--primary-glow); }
+  .mic-btn:active { transform: scale(0.96); }
+  .mic-btn.connected {
+    background: linear-gradient(135deg, var(--error), #b91c1c);
+    box-shadow: 0 8px 32px rgba(239,68,68,0.4);
+  }
+  .mic-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .mic-label { font-size: 0.75rem; color: var(--muted); margin-top: 0.5rem; text-align: center; }
+
+  /* TRANSCRIPT */
+  .transcript-wrap {
+    width: 100%; max-width: 600px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    overflow: hidden; max-height: 260px; display: flex; flex-direction: column;
+  }
+  .transcript-header {
+    padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--border);
+    font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .transcript-body { overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; flex: 1; }
+  .transcript-body::-webkit-scrollbar { width: 4px; }
+  .transcript-body::-webkit-scrollbar-track { background: transparent; }
+  .transcript-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .msg { display: flex; flex-direction: column; gap: 0.2rem; animation: msg-in 0.25s ease; }
+  @keyframes msg-in { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+  .msg-who { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.05em; }
+  .msg-who.you { color: var(--success); }
+  .msg-who.ava { color: var(--accent); }
+  .msg-text { font-size: 0.875rem; color: var(--text); line-height: 1.5; }
+  .msg-placeholder { color: var(--muted); font-size: 0.85rem; font-style: italic; text-align: center; padding: 1.5rem 0; }
+
+  .clear-btn { font-size: 0.75rem; color: var(--muted); background: none; border: none; cursor: pointer; font-family: inherit; }
+  .clear-btn:hover { color: var(--text); }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="back-btn">← Dashboard</a>
+  <span class="nav-title">🎙️ Talk to AVA</span>
+  <div class="status-pill pill-idle" id="statusPill">
+    <div class="status-dot"></div>
+    <span id="statusText">Disconnected</span>
+  </div>
+</nav>
+
+<main>
+  <!-- AVATAR -->
+  <div>
+    <div class="avatar-wrap" id="avatarWrap">
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="avatar">🤖</div>
+    </div>
+    <div class="audio-bars" id="audioBars">
+      <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+      <div class="bar"></div><div class="bar"></div>
+    </div>
+  </div>
+
+  <!-- STATE TEXT -->
+  <div class="state-text">
+    <h2 id="stateTitle">Ready to Connect</h2>
+    <p id="stateSubtitle">Click the mic button to start talking with AVA</p>
+  </div>
+
+  <!-- MIC BUTTON -->
+  <div style="display:flex;flex-direction:column;align-items:center">
+    <button class="mic-btn" id="micBtn" onclick="toggleConnection()">🎙️</button>
+    <div class="mic-label" id="micLabel">Click to connect</div>
+  </div>
+
+  <!-- TRANSCRIPT -->
+  <div class="transcript-wrap">
+    <div class="transcript-header">
+      <span>📝 Transcript</span>
+      <button class="clear-btn" onclick="clearTranscript()">Clear</button>
+    </div>
+    <div class="transcript-body" id="transcriptBody">
+      <div class="msg-placeholder">Your conversation will appear here</div>
+    </div>
+  </div>
+</main>
+
+<script>
+const { Room, RoomEvent, Track, ConnectionState } = LivekitClient;
+let room = null;
+let connected = false;
+
+function setStatus(state, text) {
+  const pill = document.getElementById('statusPill');
+  const t = document.getElementById('statusText');
+  pill.className = `status-pill pill-${state}`;
+  t.textContent = text;
+}
+
+function setAvatar(mode) {
+  const wrap = document.getElementById('avatarWrap');
+  const bars = document.getElementById('audioBars');
+  wrap.className = 'avatar-wrap' + (mode ? ' ' + mode : '');
+  bars.className = 'audio-bars' + (mode === 'speaking' ? ' active' : '');
+}
+
+function setState(title, subtitle) {
+  document.getElementById('stateTitle').textContent = title;
+  document.getElementById('stateSubtitle').textContent = subtitle;
+}
+
+function addMessage(who, text) {
+  const body = document.getElementById('transcriptBody');
+  const placeholder = body.querySelector('.msg-placeholder');
+  if (placeholder) placeholder.remove();
+  const msg = document.createElement('div');
+  msg.className = 'msg';
+  msg.innerHTML = `<span class="msg-who ${who}">${who === 'you' ? 'You' : 'AVA'}</span><span class="msg-text">${text}</span>`;
+  body.appendChild(msg);
+  body.scrollTop = body.scrollHeight;
+}
+
+function clearTranscript() {
+  const body = document.getElementById('transcriptBody');
+  body.innerHTML = '<div class="msg-placeholder">Your conversation will appear here</div>';
+}
+
+async function toggleConnection() {
+  if (connected) {
+    await disconnect();
+  } else {
+    await connect();
+  }
+}
+
+async function connect() {
+  const btn = document.getElementById('micBtn');
+  const label = document.getElementById('micLabel');
+  btn.disabled = true;
+  setStatus('connecting', 'Connecting…');
+  setState('Connecting…', 'Establishing connection to AVA');
+
+  try {
+    const res = await fetch('/api/token?room=ava-room&name=user-' + Date.now());
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    room = new Room({ audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+
+    room.on(RoomEvent.Connected, () => {
+      connected = true;
+      btn.disabled = false; btn.className = 'mic-btn connected'; btn.textContent = '⏹';
+      label.textContent = 'Click to disconnect';
+      setStatus('connected', 'Connected');
+      setState('AVA is listening…', 'Speak naturally — AVA understands Indian languages & English');
+      setAvatar('listening');
+
+      // Unlock browser audio autoplay policy — MUST be called in user gesture context
+      room.startAudio().catch(e => console.warn('startAudio:', e));
+    });
+
+    room.on(RoomEvent.Disconnected, () => {
+      connected = false;
+      btn.disabled = false; btn.className = 'mic-btn'; btn.textContent = '🎙️';
+      label.textContent = 'Click to connect';
+      setStatus('idle', 'Disconnected');
+      setState('Conversation ended', 'Click the mic button to start a new conversation');
+      setAvatar(null);
+    });
+
+    room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+      const agentSpeaking = speakers.some(p => !p.isLocal);
+      const userSpeaking = speakers.some(p => p.isLocal);
+      if (agentSpeaking) {
+        setAvatar('speaking');
+        setState('AVA is speaking…', 'Listen carefully');
+      } else if (userSpeaking) {
+        setAvatar('listening');
+        setState('Listening…', 'Speak now — AVA is processing your voice');
+      } else if (connected) {
+        setAvatar('listening');
+        setState('AVA is listening…', 'Speak naturally — AVA understands Indian languages & English');
+      }
+    });
+
+    room.on(RoomEvent.TrackSubscribed, (track, _pub, participant) => {
+      if (track.kind === Track.Kind.Audio) {
+        const el = track.attach();
+        el.style.display = 'none';
+        el.autoplay = true;
+        el.setAttribute('playsinline', '');
+        document.body.appendChild(el);
+        el.play().catch(e => console.warn('Audio play blocked:', e));
+      }
+    });
+
+    room.on(RoomEvent.TrackUnsubscribed, (track) => {
+      track.detach().forEach(el => el.remove());
+    });
+
+    // Transcript events
+    room.on(RoomEvent.TranscriptionReceived, (segments, participant) => {
+      segments.forEach(seg => {
+        if (seg.final && seg.text.trim()) {
+          const who = participant?.isLocal ? 'you' : 'ava';
+          addMessage(who, seg.text.trim());
+        }
+      });
+    });
+
+    await room.connect(data.url, data.token);
+    await room.localParticipant.setMicrophoneEnabled(true);
+
+  } catch (err) {
+    btn.disabled = false;
+    setStatus('error', 'Error');
+    setState('Connection failed', err.message || 'Could not connect. Is agent.py running?');
+    setAvatar(null);
+    console.error(err);
+  }
+}
+
+async function disconnect() {
+  if (room) { await room.disconnect(); room = null; }
+}
+</script>
+</body>
+</html>
