@@ -1,47 +1,47 @@
-﻿# ðŸŽ™ï¸ Sarvam AI Voice Agent
+# 🎙️ Sarvam AI Voice Agent
 
 A real-time, multilingual voice agent built with **Sarvam AI** and **LiveKit**.  
 Understands 11 Indian languages, thinks with Sarvam 30B, and speaks with Bulbul v3.
 
 ---
 
-## ðŸ—ï¸ Architecture
+## 🏗️ Architecture
 
 ```
 User speaks
-    â”‚
-    â–¼
-â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚  Saaras v3  (STT)           â”‚  Auto-detects language (hi-IN, ta-IN, en-INâ€¦)
-â”‚  flush_signal=True          â”‚  Emits speech start/end for turn detection
-â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-              â”‚ transcript
-              â–¼
-â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚  Sarvam 30B  (LLM)          â”‚  sarvam-m model via sarvam.LLM()
-â”‚  Native Sarvam plugin       â”‚  No OpenAI dependency
-â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-              â”‚ response text
-              â–¼
-â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚  Bulbul v3  (TTS)           â”‚  Natural Indian English voice (Anand)
-â”‚  target: en-IN              â”‚  37 voices available
-â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-              â”‚ audio
-              â–¼
+    │
+    ▼
+┌─────────────────────────────┐
+│  Saaras v3  (STT)           │  Auto-detects language (hi-IN, ta-IN, en-IN…)
+│  flush_signal=True          │  Emits speech start/end for turn detection
+└─────────────┬───────────────┘
+              │ transcript
+              ▼
+┌─────────────────────────────┐
+│  Sarvam 30B  (LLM)          │  sarvam-m model via sarvam.LLM()
+│  Native Sarvam plugin       │  No OpenAI dependency
+└─────────────┬───────────────┘
+              │ response text
+              ▼
+┌─────────────────────────────┐
+│  Bulbul v3  (TTS)           │  Natural Indian English voice (Anand)
+│  target: en-IN              │  37 voices available
+└─────────────┬───────────────┘
+              │ audio
+              ▼
          User hears
 ```
 
 ---
 
-## âš¡ Quick Start
+## ⚡ Quick Start
 
 ### 1. Get Your API Keys
 
 | Service | Link | Required |
 |---------|------|----------|
-| Sarvam AI | https://dashboard.sarvam.ai | âœ… (already in .env) |
-| LiveKit Cloud | https://cloud.livekit.io | âœ… Free account |
+| Sarvam AI | https://dashboard.sarvam.ai | ✅ (already in .env) |
+| LiveKit Cloud | https://cloud.livekit.io | ✅ Free account |
 
 ### 2. Fill in LiveKit credentials
 
@@ -87,12 +87,12 @@ This opens an interactive console where you can speak or type to your agent.
 
 ---
 
-## ðŸŽ›ï¸ Customization
+## 🎛️ Customization
 
 ### Change the language
 
 ```python
-# In agent.py â†’ SarvamVoiceAgent.__init__()
+# In agent.py → SarvamVoiceAgent.__init__()
 
 # Hindi only
 stt=sarvam.STT(language="hi-IN", model="saaras:v3", mode="transcribe", flush_signal=True)
@@ -133,7 +133,7 @@ tanya, shruti, suhani, kavitha, rupali
 
 ---
 
-## ðŸ› Troubleshooting
+## 🐛 Troubleshooting
 
 | Problem | Fix |
 |---------|-----|
@@ -145,20 +145,20 @@ tanya, shruti, suhani, kavitha, rupali
 
 ---
 
-## ðŸ“¦ Files
+## 📦 Files
 
 ```
 getava2.0/
-â”œâ”€â”€ agent.py          â† Main voice agent (edit personality here)
-â”œâ”€â”€ requirements.txt  â† Python dependencies
-â”œâ”€â”€ .env              â† API keys (never commit this!)
-â”œâ”€â”€ .env.example      â† Template for .env
-â””â”€â”€ README.md         â† This file
+├── agent.py          ← Main voice agent (edit personality here)
+├── requirements.txt  ← Python dependencies
+├── .env              ← API keys (never commit this!)
+├── .env.example      ← Template for .env
+└── README.md         ← This file
 ```
 
 ---
 
-## ðŸ”— Resources
+## 🔗 Resources
 
 - [Sarvam AI Docs](https://docs.sarvam.ai/)
 - [LiveKit Agents Docs](https://docs.livekit.io/agents/)
