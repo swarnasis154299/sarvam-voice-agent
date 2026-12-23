@@ -46,7 +46,7 @@ DEFAULT_CONFIG = {
     "speaker": "aditya",
     "language": "unknown",
     "tts_language": "en-IN",
-    "model": "sarvam-m",
+    "model": "sarvam-105b-conversations",
     "greeting": "Hello! I'm AVA. How can I help you today?"
 }
 

@@ -1,7 +1,8 @@
 # 🎙️ Sarvam AI Voice Agent
 
 A real-time, multilingual voice agent built with **Sarvam AI** and **LiveKit**.  
-Understands 11 Indian languages, thinks with Sarvam 30B, and speaks with Bulbul v3.
+Understands 10 Indian languages plus Indian English, thinks with Sarvam 105B, and speaks with Bulbul v3.  
+Comes with a small web dashboard to change its voice, prompt and language, and a page to talk to it.
 
 ---
 
@@ -18,14 +19,14 @@ User speaks
               │ transcript
               ▼
 ┌─────────────────────────────┐
-│  Sarvam 30B  (LLM)          │  sarvam-m model via sarvam.LLM()
+│  Sarvam 105B  (LLM)         │  sarvam-105b-conversations via sarvam.LLM()
 │  Native Sarvam plugin       │  No OpenAI dependency
 └─────────────┬───────────────┘
               │ response text
               ▼
 ┌─────────────────────────────┐
-│  Bulbul v3  (TTS)           │  Natural Indian English voice (Anand)
-│  target: en-IN              │  37 voices available
+│  Bulbul v3  (TTS)           │  Indian English voice (Aditya) by default
+│  target: en-IN              │  30 voices available
 └─────────────┬───────────────┘
               │ audio
               ▼
@@ -36,83 +37,96 @@ User speaks
 
 ## ⚡ Quick Start
 
-### 1. Get Your API Keys
+You need Python 3.10 or newer.
 
-| Service | Link | Required |
-|---------|------|----------|
-| Sarvam AI | https://dashboard.sarvam.ai | ✅ (already in .env) |
-| LiveKit Cloud | https://cloud.livekit.io | ✅ Free account |
+### 1. Get the code
 
-### 2. Fill in LiveKit credentials
-
-Edit `.env` and replace the LiveKit placeholders:
-```env
-LIVEKIT_URL=wss://your-actual-project.livekit.cloud
-LIVEKIT_API_KEY=APIyourActualKey
-LIVEKIT_API_SECRET=yourActualSecret
-```
-
-### 3. Install dependencies
-
-```powershell
-# From getava2.0/ directory
+```bash
+git clone https://github.com/swarnasis154299/sarvam-voice-agent
+cd sarvam-voice-agent
 pip install -r requirements.txt
 ```
 
-> **Windows users:** If you see a silero download error, run:
-> ```powershell
-> pip install "livekit-agents[sarvam,silero]" --upgrade
-> ```
+### 2. Get your API keys
 
-### 4. Run the agent worker
+| Service | Link | What you need |
+|---------|------|---------------|
+| Sarvam AI | https://dashboard.sarvam.ai | An API key |
+| LiveKit Cloud | https://cloud.livekit.io | A project, with its URL, API key and API secret |
 
-```powershell
-python agent.py dev
+### 3. Fill in your keys
+
+Copy `.env.example` to `.env`:
+
+```bash
+cp .env.example .env      # Windows Command Prompt: copy .env.example .env
 ```
 
-You'll see:
-```
-[INFO] Starting LiveKit agent worker...
-[INFO] Connected to LiveKit: wss://your-project.livekit.cloud
-```
+Then open `.env` and fill in all four values:
 
-### 5. Test it (console mode)
-
-In a **new terminal window**, run:
-```powershell
-python agent.py console
+```env
+SARVAM_API_KEY=your-sarvam-key
+LIVEKIT_URL=wss://your-project.livekit.cloud
+LIVEKIT_API_KEY=your-livekit-key
+LIVEKIT_API_SECRET=your-livekit-secret
 ```
 
-This opens an interactive console where you can speak or type to your agent.
+### 4. Run it
+
+```bash
+python server.py
+```
+
+This starts the agent and the web pages together:
+
+- **Dashboard:** http://localhost:8080
+- **Talk to the agent:** http://localhost:8080/talk
+
+### Only want the agent?
+
+```bash
+python agent.py console   # talk to it in your terminal, no web page
+python agent.py dev       # connect it to your LiveKit project
+```
+
+---
+
+## 🚢 Deploy
+
+There is a `Dockerfile`, and `railway.json` for Railway. Set the same four values as environment variables.
+
+> **Before you put it online:** the dashboard has no login, and `server.py` listens on every network interface. Anyone who can open the address can change the agent and talk on your keys. Put a login in front of it first.
 
 ---
 
 ## 🎛️ Customization
 
-### Change the language
+Change the prompt, greeting, voice, languages and model on the dashboard, or edit `config.json`. The agent reads that file again at the start of every conversation, so you don't need to restart it.
 
-```python
-# In agent.py → SarvamVoiceAgent.__init__()
+| Setting | What it does | Default |
+|---------|--------------|---------|
+| `instructions` | The agent's personality and rules | AVA, a friendly assistant |
+| `greeting` | The first thing it says | |
+| `speaker` | The voice | `aditya` |
+| `tts_language` | The language it speaks | `en-IN` |
+| `language` | The language it listens for | `unknown` (auto-detect) |
+| `model` | `sarvam-105b-conversations` or `sarvam-105b` | `sarvam-105b-conversations` |
 
-# Hindi only
-stt=sarvam.STT(language="hi-IN", model="saaras:v3", mode="transcribe", flush_signal=True)
-tts=sarvam.TTS(target_language_code="hi-IN", model="bulbul:v3", speaker="simran")
+For example, Hindi only, with a female voice:
 
-# Tamil only  
-stt=sarvam.STT(language="ta-IN", model="saaras:v3", mode="transcribe", flush_signal=True)
-tts=sarvam.TTS(target_language_code="ta-IN", model="bulbul:v3", speaker="shubh")
-
-# Auto-detect (default)
-stt=sarvam.STT(language="unknown", ...)
+```json
+"language": "hi-IN",
+"tts_language": "hi-IN",
+"speaker": "simran"
 ```
 
-### Change the voice
+### Voices
 
-**Male voices:** shubh, aditya, rahul, rohan, amit, dev, ratan, varun, manan, sumit,  
-kabir, aayan, ashutosh, advait, anand, tarun, sunny, mani, gokul, vijay, mohit, rehan, soham
+**Male:** shubh, aditya, rahul, rohan, amit, dev, ratan, varun, manan, sumit, kabir, aayan, ashutosh, advait
 
-**Female voices:** ritu, priya, neha, pooja, simran, kavya, ishita, shreya, roopa,  
-tanya, shruti, suhani, kavitha, rupali
+**Female:** ritu, priya, neha, pooja, simran, kavya, ishita, shreya, roopa, tanya, shruti, suhani, kavitha, rupali, amelia, sophia
+
+The dashboard lists most of them. For the others, edit `config.json`.
 
 ### Language codes reference
 
@@ -129,7 +143,7 @@ tanya, shruti, suhani, kavitha, rupali
 | Marathi | `mr-IN` |
 | Punjabi | `pa-IN` |
 | Odia | `od-IN` |
-| Auto-detect | `unknown` |
+| Auto-detect (`language` only) | `unknown` |
 
 ---
 
@@ -137,23 +151,27 @@ tanya, shruti, suhani, kavitha, rupali
 
 | Problem | Fix |
 |---------|-----|
-| `LIVEKIT_URL not set` | Fill in your LiveKit credentials in `.env` |
-| `Module not found: sarvam` | Run `pip install "livekit-agents[sarvam,silero]"` |
-| Agent connects but no audio | Ensure microphone permissions in your browser/console |
-| Poor transcription | Try `language="unknown"` for auto-detection |
-| Agent doesn't respond | Check Sarvam API key is valid at dashboard.sarvam.ai |
+| `LiveKit credentials not configured in .env` | Fill in all three `LIVEKIT_` values in `.env`, then restart |
+| `Sarvam API key is required` | Fill in `SARVAM_API_KEY` in `.env`, then restart |
+| `Unsupported Sarvam model 'sarvam-m'` | Sarvam retired that model. Set `model` in `config.json` to `sarvam-105b-conversations` |
+| `Speaker '...' is not compatible with model` | Pick a voice from the list above |
+| Agent connects but there's no sound | Allow the microphone in your browser |
+| Poor transcription | Set `language` to `unknown` for auto-detection |
 
 ---
 
 ## 📦 Files
 
 ```
-getava2.0/
-├── agent.py          ← Main voice agent (edit personality here)
+sarvam-voice-agent/
+├── agent.py          ← The voice agent
+├── server.py         ← Web server: dashboard, talk page, LiveKit tokens; starts agent.py
+├── static/           ← The dashboard and talk pages
+├── config.json       ← Prompt, greeting, voice, languages and model
 ├── requirements.txt  ← Python dependencies
-├── .env              ← API keys (never commit this!)
-├── .env.example      ← Template for .env
-└── README.md         ← This file
+├── .env.example      ← Copy this to .env and add your keys (never commit .env)
+├── Dockerfile        ← Container build
+└── railway.json      ← Railway deploy settings
 ```
 
 ---
@@ -164,6 +182,10 @@ getava2.0/
 - [LiveKit Agents Docs](https://docs.livekit.io/agents/)
 - [LiveKit Sarvam STT Plugin](https://docs.livekit.io/agents/models/stt/plugins/sarvam/)
 - [LiveKit Sarvam TTS Plugin](https://docs.livekit.io/agents/models/tts/plugins/sarvam/)
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set it up, test a change and send a pull request.
 
 ## License
 

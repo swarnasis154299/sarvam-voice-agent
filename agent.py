@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from livekit.agents import JobContext, WorkerOptions, cli, TurnHandlingOptions
+from livekit.agents import JobContext, WorkerOptions, cli, llm, TurnHandlingOptions
 from livekit.agents.voice import Agent, AgentSession
 from livekit.plugins import sarvam
 
@@ -27,7 +27,7 @@ DEFAULT_CONFIG = {
     "speaker": "aditya",
     "language": "unknown",
     "tts_language": "en-IN",
-    "model": "sarvam-m",
+    "model": "sarvam-105b-conversations",
     "greeting": "Hello! I'm AVA, your Sarvam AI voice assistant. How can I help you today?",
 }
 
@@ -72,10 +72,11 @@ def _normalize_messages(messages: list) -> list:
     merged = []
     for m in conv:
         if merged and role_of(merged[-1]) == role_of(m):
-            merged[-1] = type("M", (), {
-                "role": role_of(merged[-1]),
-                "content": get_content(merged[-1]) + "\n" + get_content(m),
-            })()
+            # must stay a real ChatMessage: LiveKit reads fields like .type from it
+            merged[-1] = llm.ChatMessage(
+                role=role_of(m),
+                content=[get_content(merged[-1]) + "\n" + get_content(m)],
+            )
         else:
             merged.append(m)
 

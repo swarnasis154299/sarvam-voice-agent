@@ -1,4 +1,4 @@
-livekit-agents[sarvam,silero]>=0.12.0
+livekit-agents[sarvam,silero]>=1.9.7,<2
 python-dotenv>=1.0.0
 flask>=3.0.0
 flask-cors>=4.0.0
